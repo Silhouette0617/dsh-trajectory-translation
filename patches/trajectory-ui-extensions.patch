@@ -1,0 +1,378 @@
+diff --git "a/packages/client/ui-trajectory/src/client/trajectory-contract.ts" "b/packages/client/ui-trajectory/src/client/trajectory-contract.ts"
+index 19d4cea..18fddf0 100644
+--- "a/packages/client/ui-trajectory/src/client/trajectory-contract.ts"
++++ "b/packages/client/ui-trajectory/src/client/trajectory-contract.ts"
+@@ -4,6 +4,8 @@ import type {
+   RequestView, RunningToolCall, SystemPromptNode, ToolCallBlock,
+ } from '@deepseek-ai/dsh-client-ui-conversation/client'
+ import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { ReactNode } from 'react'
++import type { TrajectoryCellKind } from './trajectory-record.ts'
+ 
+ /** Request-header facts retained by the Trajectory target. */
+ export interface TrajectoryRequestHeaderState {
+@@ -80,6 +82,34 @@ export interface TrajectorySnapshot {
+ /** Selector hook over the current Conversation binding's Trajectory target. */
+ export type UseTrajectory = SnapshotSelectorHook<TrajectorySnapshot>
+ 
++/** Completed reasoning text offered to a Trajectory reasoning-body contributor. */
++export interface TrajectoryReasoningBodyOwnerProps {
++  /** Original reasoning text, never modified by the owner. */
++  readonly text: string
++  /** Stable identity of the Trajectory record that owns this reasoning. */
++  readonly recordId: string
++  /** Whether the owner is drawing the compact selected-record preview. */
++  readonly preview: boolean
++  /** Render Markdown with the same compact typography as the built-in body. */
++  readonly renderMarkdown: (text: string) => ReactNode
++}
++
++/** Material offered to a contributor that summarizes one selected Trajectory record. */
++export interface TrajectoryRecordSummaryOwnerProps {
++  /** Stable identity of the selected record. */
++  readonly recordId: string
++  /** Record kind, used to describe its role to the summarizer. */
++  readonly kind: TrajectoryCellKind
++  /** Recorded tool name for a tool or nested-tool record. */
++  readonly toolName?: string
++  /** False while the record is still running and its content may change. */
++  readonly settled: boolean
++  /** Plain-text material derived from the record's recorded content. */
++  readonly text: string
++  /** Render the model's Markdown summary with Trajectory's body typography. */
++  readonly renderMarkdown: (text: string) => ReactNode
++}
++
+ declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+   interface ConversationViewSnapshotMap {
+     /** Independently assembled data consumed by the Trajectory view. */
+@@ -101,5 +131,28 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+      * images are omitted.
+      */
+     'conversation.trajectory.images': { kind: 'single'; scope: 'session'; owner: MessageImagesOwnerProps }
++    /**
++     * Body of a completed expanded reasoning block in the selected Trajectory
++     * record. The owner only renders this slot after reasoning has settled.
++     * Without a contributor the owner shows the original compact Markdown.
++     * Contributions must preserve access to the original text.
++     */
++    'conversation.trajectory.reasoning.body': {
++      kind: 'single'
++      scope: 'session'
++      owner: TrajectoryReasoningBodyOwnerProps
++    }
++    /**
++     * Content of the optional AI summary tab for an assistant message or
++     * tool record. The owner supplies the selected record's recorded content
++     * and only renders the slot while that record is selected. A contributor
++     * decides when to generate a summary and is responsible for reusing it
++     * instead of calling its model again on every visit.
++     */
++    'conversation.trajectory.record.summary': {
++      kind: 'single'
++      scope: 'session'
++      owner: TrajectoryRecordSummaryOwnerProps
++    }
+   }
+ }
+diff --git "a/packages/client/ui-trajectory/src/client/TrajectoryTable.tsx" "b/packages/client/ui-trajectory/src/client/TrajectoryTable.tsx"
+index 77e7e33..4ccf8f2 100644
+--- "a/packages/client/ui-trajectory/src/client/TrajectoryTable.tsx"
++++ "b/packages/client/ui-trajectory/src/client/TrajectoryTable.tsx"
+@@ -45,6 +45,12 @@ import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.ts'
+ import { codeProgram, isProgramTool, type CodeProgram } from './code-program.ts'
+ import css from './TrajectoryTable.module.css'
+ 
++type TrajectoryRenderSlot = PropsRenderSlots<
++  'conversation.trajectory.images'
++  | 'conversation.trajectory.reasoning.body'
++  | 'conversation.trajectory.record.summary'
++>['renderSlot']
++
+ const BOTTOM_FOLLOW_THRESHOLD_PX = 2
+ const OLDER_LOAD_THRESHOLD_PX = 48
+ const HISTORY_LOAD_ROW_HEIGHT_PX = 30
+@@ -189,6 +195,7 @@ type DetailTab =
+   | 'usage'
+   | 'timing'
+   | 'update'
++  | 'ai-summary'
+ type RecordState = 'complete' | 'running' | 'error'
+ 
+ interface DetailTabItem {
+@@ -231,6 +238,7 @@ const DEFAULT_TOOL_REQUEST_OFFSET = 56
+ const SYSTEM_UPDATE_TAB: DetailTabItem = { id: 'update', labelKey: 'tab.update' }
+ const SYSTEM_PROMPT_TAB: DetailTabItem = { id: 'system-prompt', labelKey: 'tab.systemPrompt' }
+ const SYSTEM_TOOLS_TAB: DetailTabItem = { id: 'tools', labelKey: 'tab.tools' }
++const AI_SUMMARY_TAB: DetailTabItem = { id: 'ai-summary', labelKey: 'tab.aiSummary' }
+ const REQUEST_TABS: readonly DetailTabItem[] = [
+   { id: 'overview', labelKey: 'tab.summary' },
+   { id: 'options', labelKey: 'tab.options' },
+@@ -398,7 +406,7 @@ export interface TrajectoryTableProps {
+   /** Trajectory locale seat. */
+   t: TrajectoryTranslate
+   /** Slot-backed durable image renderer shared with the Chat gallery. */
+-  renderSlot: PropsRenderSlots<'conversation.trajectory.images'>['renderSlot']
++  renderSlot: TrajectoryRenderSlot
+   /** Session-bound loader for durable message image attachments. */
+   loadImage: MessageImageLoader
+   /** Session-global request numbers for the request groups visible in this context. */
+@@ -1071,6 +1079,7 @@ function detailTabs(record: TableRecord): readonly DetailTabItem[] {
+       ...(record.cell.messageSource === undefined
+         ? []
+         : [{ id: 'source', labelKey: 'tab.source' } as const]),
++      ...(record.cell.kind === 'message' ? [AI_SUMMARY_TAB] : []),
+     ]
+   }
+   return [
+@@ -1082,9 +1091,36 @@ function detailTabs(record: TableRecord): readonly DetailTabItem[] {
+       ? [{ id: 'output', labelKey: 'tab.result' } as const] : []),
+     { id: 'schema', labelKey: 'tab.schema' },
+     { id: 'timing', labelKey: 'tab.timing' },
++    AI_SUMMARY_TAB,
+   ]
+ }
+ 
++/** Recorded material supplied to the summary tab without mutating the record. */
++function recordSummaryMaterial(record: TableRecord): string {
++  const cell = record.cell
++  const sections: string[] = []
++  const push = (label: string, value: string | undefined): void => {
++    if (value === undefined || value.trim() === '') return
++    sections.push(`${label}:\n${value}`)
++  }
++  if (cell.kind === 'message') {
++    push('Assistant reasoning', cell.thinkingDetail)
++    push('Assistant reply', cell.outputDetail)
++  } else {
++    push('Tool name', cell.toolName)
++    push('Input', cell.inputDetail)
++    push('Result', cell.outputDetail ?? cell.result)
++  }
++  const calls = cell.sourceBlocks
++    ?.filter(block => block.type === 'tool-call')
++    .map(block => block.toolName ?? 'unnamed tool') ?? []
++  if (calls.length > 0) {
++    sections.push(`${cell.kind === 'message' ? 'Tool calls requested' : 'Nested tool calls requested'}:\n${calls.join(', ')}`)
++  }
++  if (cell.isError) sections.push('Recorded status: error')
++  return sections.join('\n\n') || cell.text || 'No textual content was recorded for this record.'
++}
++
+ function recordDisplayText(cell: TrajectoryCellProps, t: TrajectoryTranslate): string {
+   if (isToolCallOnly(cell, t)) return ''
+   const program = codeProgram(cell)
+@@ -1322,7 +1358,7 @@ function RecordAttachments({
+ }: {
+   blocks: readonly TrajectorySourceBlock[] | undefined
+   preview: boolean
+-  renderSlot: PropsRenderSlots<'conversation.trajectory.images'>['renderSlot']
++  renderSlot: TrajectoryRenderSlot
+   loadImage: MessageImageLoader
+   t: TrajectoryTranslate
+ }) {
+@@ -1673,7 +1709,7 @@ function ToolOutputBlocks({
+   /** Failure name and code shown only when no recorded text block is non-empty. */
+   errorDetail?: string | undefined
+   preview: boolean
+-  renderSlot: PropsRenderSlots<'conversation.trajectory.images'>['renderSlot']
++  renderSlot: TrajectoryRenderSlot
+   loadImage: MessageImageLoader
+ }) {
+   return (
+@@ -1718,7 +1754,7 @@ function MarkdownRecordContent({
+   thinkingExpanded: boolean
+   onThinkingExpandedChange: (expanded: boolean) => void
+   onOpenCall: (callId: string) => void
+-  renderSlot: PropsRenderSlots<'conversation.trajectory.images'>['renderSlot']
++  renderSlot: TrajectoryRenderSlot
+   loadImage: MessageImageLoader
+   t: TrajectoryTranslate
+ }) {
+@@ -1760,15 +1796,36 @@ function MarkdownRecordContent({
+             {t('record.thinking')}
+             <IconChevronRightOutlineRegular className={css.thinkingChevron} size={12} />
+           </button>
+-          {thinkingExpanded && (
+-            <MarkdownFragment
+-              text={record.cell.thinkingDetail}
+-              rendered={rendered}
+-              preview={preview}
+-              variant="compact"
+-              t={t}
+-            />
+-          )}
++          {thinkingExpanded && (stateOf(record) === 'complete'
++            ? (
++              <div className={preview ? css.markdownPreview : css.markdownPayload}>
++                {renderSlot('conversation.trajectory.reasoning.body', {
++                  recordId: trajectoryRecordId(record.cell),
++                  text: record.cell.thinkingDetail,
++                  preview,
++                  renderMarkdown: value => (
++                    <MarkdownText text={value} labels={markdownLabels(t)} variant="compact" />
++                  ),
++                }, {
++                  fallback: (
++                    <MarkdownText
++                      text={record.cell.thinkingDetail}
++                      labels={markdownLabels(t)}
++                      variant="compact"
++                    />
++                  ),
++                })}
++              </div>
++            )
++            : (
++              <MarkdownFragment
++                text={record.cell.thinkingDetail}
++                rendered={rendered}
++                preview={preview}
++                variant="compact"
++                t={t}
++              />
++            ))}
+         </div>
+         {record.cell.outputDetail && (
+           <div className={css.assistantOutput}>
+@@ -1898,7 +1955,7 @@ function RecordPayload({
+   record: TableRecord
+   direction: 'input' | 'output'
+   preview?: boolean
+-  renderSlot: PropsRenderSlots<'conversation.trajectory.images'>['renderSlot']
++  renderSlot: TrajectoryRenderSlot
+   loadImage: MessageImageLoader
+   stringWrapping: JsonTreeProps['stringWrapping']
+   t: TrajectoryTranslate
+@@ -2265,7 +2322,7 @@ function RecordOverview({
+   onOpenRendered, onOpenInput, onOpenOutput, onOpenSchema, onOpenCall, t,
+ }: {
+   record: TableRecord
+-  renderSlot: PropsRenderSlots<'conversation.trajectory.images'>['renderSlot']
++  renderSlot: TrajectoryRenderSlot
+   loadImage: MessageImageLoader
+   stringWrapping: JsonTreeProps['stringWrapping']
+   thinkingExpanded: boolean
+@@ -3834,6 +3891,20 @@ export function TrajectoryTable({
+             {!promptSelected && selected !== undefined && activeTab === 'timing' && (
+               <RecordTiming record={selected} t={t} />
+             )}
++            {!promptSelected && selected !== undefined && activeTab === 'ai-summary' && (
++              <div className={css.markdownPayload}>
++                {renderSlot('conversation.trajectory.record.summary', {
++                  recordId: trajectoryRecordId(selected.cell),
++                  kind: selected.cell.kind,
++                  ...(selected.cell.toolName === undefined ? {} : { toolName: selected.cell.toolName }),
++                  settled: stateOf(selected) !== 'running',
++                  text: recordSummaryMaterial(selected),
++                  renderMarkdown: value => (
++                    <MarkdownText text={value} labels={markdownLabels(t)} />
++                  ),
++                })}
++              </div>
++            )}
+           </div>
+         </aside>
+       )}
+diff --git "a/packages/client/ui-trajectory/src/client/TrajectoryView.tsx" "b/packages/client/ui-trajectory/src/client/TrajectoryView.tsx"
+index d2f9ab7..824d9ca 100644
+--- "a/packages/client/ui-trajectory/src/client/TrajectoryView.tsx"
++++ "b/packages/client/ui-trajectory/src/client/TrajectoryView.tsx"
+@@ -148,7 +148,11 @@ export function TrajectoryView({
+   useSession, useTrajectory, useDuration, watchToolResult, loadOlder, loadImage, setActualDuration,
+   viewRequest, completeViewRequest, renderSlot, t, jsonStringWrapping,
+ }: ConvViewProps
+-  & Pick<PropsRenderSlots<'conversation.trajectory.images'>, 'renderSlot'>
++  & Pick<PropsRenderSlots<
++    'conversation.trajectory.images'
++    | 'conversation.trajectory.reasoning.body'
++    | 'conversation.trajectory.record.summary'
++  >, 'renderSlot'>
+   & InjectFace<TrajectoryViewInjected>
+   & PropsLocale<'trajectory'>) {
+   const [collapsedTurns, setCollapsedTurns] = useState<ReadonlySet<number>>(EMPTY_TURN_IDS)
+diff --git "a/packages/client/ui-trajectory/src/client/index.ts" "b/packages/client/ui-trajectory/src/client/index.ts"
+index 28bf045..8d0cdd3 100644
+--- "a/packages/client/ui-trajectory/src/client/index.ts"
++++ "b/packages/client/ui-trajectory/src/client/index.ts"
+@@ -83,7 +83,11 @@ export function apply(ctx: Context): void {
+     order: 10,
+     locale: NS,
+     label: () => t('view.trajectory'),
+-    children: { 'conversation.trajectory.images': { kind: 'single', scope: 'session' } },
++    children: {
++      'conversation.trajectory.images': { kind: 'single', scope: 'session' },
++      'conversation.trajectory.reasoning.body': { kind: 'single', scope: 'session' },
++      'conversation.trajectory.record.summary': { kind: 'single', scope: 'session' },
++    },
+     inject: (sessionId: SessionId): TrajectoryViewInjected => {
+       const session = ctx.sessions.binding(sessionId)?.session
+       if (session === undefined) {
+diff --git "a/packages/client/ui-trajectory/src/client/locales.ts" "b/packages/client/ui-trajectory/src/client/locales.ts"
+index b66b95a..9b35d29 100644
+--- "a/packages/client/ui-trajectory/src/client/locales.ts"
++++ "b/packages/client/ui-trajectory/src/client/locales.ts"
+@@ -90,6 +90,7 @@ export const zh = {
+   'source.notRecorded': '未记录来源',
+   'source.messageJson': '消息来源 JSON',
+   'tab.summary': '概述',
++  'tab.aiSummary': '总结',
+   'tab.rawOutput': '原始输出',
+   'tab.preview': '预览',
+   'tab.raw': '原始内容',
+@@ -317,6 +318,7 @@ export const en: Record<TrajectoryKey, string> = {
+   'source.notRecorded': 'Source not recorded',
+   'source.messageJson': 'Message source JSON',
+   'tab.summary': 'Summary',
++  'tab.aiSummary': 'Summary',
+   'tab.rawOutput': 'Raw Output',
+   'tab.preview': 'Preview',
+   'tab.raw': 'Raw',
+@@ -530,6 +532,7 @@ export const ja = {
+   'source.notRecorded': 'ソースは記録されていません',
+   'source.messageJson': 'メッセージソース JSON',
+   'tab.summary': '概要',
++  'tab.aiSummary': '要約',
+   'tab.rawOutput': '生の出力',
+   'tab.preview': 'プレビュー',
+   'tab.raw': '生データ',
+@@ -743,6 +746,7 @@ export const es = {
+   'source.notRecorded': 'Fuente no registrada',
+   'source.messageJson': 'Fuente del mensaje JSON',
+   'tab.summary': 'Resumen',
++  'tab.aiSummary': 'Síntesis',
+   'tab.rawOutput': 'Salida bruta',
+   'tab.preview': 'Vista previa',
+   'tab.raw': 'crudo',
+@@ -956,6 +960,7 @@ export const fr = {
+   'source.notRecorded': 'Source non enregistrée',
+   'source.messageJson': 'Origine du message JSON',
+   'tab.summary': 'Résumé',
++  'tab.aiSummary': 'Synthèse',
+   'tab.rawOutput': 'Sortie brute',
+   'tab.preview': 'Aperçu',
+   'tab.raw': 'Brut',
+@@ -1169,6 +1174,7 @@ export const de = {
+   'source.notRecorded': 'Quelle nicht erfasst',
+   'source.messageJson': 'Nachrichtenquelle JSON',
+   'tab.summary': 'Zusammenfassung',
++  'tab.aiSummary': 'Kurzfassung',
+   'tab.rawOutput': 'Rohausgabe',
+   'tab.preview': 'Vorschau',
+   'tab.raw': 'Roh',
+@@ -1382,6 +1388,7 @@ export const ru = {
+   'source.notRecorded': 'Источник не записан',
+   'source.messageJson': 'Источник сообщения JSON',
+   'tab.summary': 'Резюме',
++  'tab.aiSummary': 'Краткий итог',
+   'tab.rawOutput': 'Необработанный вывод',
+   'tab.preview': 'Предварительный просмотр',
+   'tab.raw': 'сырой',
+@@ -1595,6 +1602,7 @@ export const pt = {
+   'source.notRecorded': 'Fonte não registrada',
+   'source.messageJson': 'Fonte da mensagem JSON',
+   'tab.summary': 'Resumo',
++  'tab.aiSummary': 'Síntese',
+   'tab.rawOutput': 'Saída Bruta',
+   'tab.preview': 'Visualização',
+   'tab.raw': 'Cru',
