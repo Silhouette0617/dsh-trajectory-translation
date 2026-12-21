@@ -2,6 +2,6 @@
   "meta": {
     "title": "Trajectory reasoning translation",
     "description": "Translate completed reasoning and read summaries of assistant and tool records in the Trajectory inspector. Translation and summary each choose a model and reasoning effort from the models linked in DSH, with an inline connection test.",
-    "detail": "README.md"
+    "detail": "README.en.md"
   }
 }

@@ -2,6 +2,6 @@
   "meta": {
     "title": "轨迹思维链翻译",
     "description": "在 Trajectory 检查器里翻译已完成的思考并查看助手、工具记录总结。翻译与总结各自从 DSH 已链接的模型中选择模型和思考强度，支持同行“链接测试”。",
-    "detail": "README.zh.md"
+    "detail": "README.md"
   }
 }

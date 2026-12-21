@@ -1,125 +1,125 @@
-# Trajectory reasoning translation
+# 轨迹思维链翻译
 
-English | [简体中文](README.zh.md)
+[English](README.en.md) | 简体中文
 
 [![npm](https://img.shields.io/npm/v/dsh-trajectory-translation)](https://www.npmjs.com/package/dsh-trajectory-translation)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Translate **completed** reasoning in DSH's Trajectory inspector into Simplified Chinese and read summaries of assistant/tool records. Translation and summary each choose a model and reasoning effort from the models linked in DSH; the recorded model's thinking language and the main conversation are never changed.
+在 DSH 的 Trajectory 检查器里，把**已完成**的思考翻译成简体中文，并查看助手／工具记录的总结。翻译和总结可分别从 DSH 当前已链接的模型中选择模型与思考强度；模型原本的思考语言和主对话不会被改变。
 
-![Independent model and reasoning-effort settings for translation and summary, with inline connection tests](assets/settings.png)
+![翻译与总结的独立模型／思考强度配置及链接测试](assets/settings.png)
 
-## Highlights
+## 功能亮点
 
-- **One-click Chinese translation for reasoning traces**: click **Translate to Chinese** and the selected model translates settled reasoning. Switch between **Original** and **Translation** at any time; the main model's thinking language and context are not rewritten.
-- **Record summaries**: assistant messages and tool/nested-tool records get a **Summary** tab describing what the record contains, what it did, and its outcome — useful for scanning a long trajectory.
-- **Independent translation and summary settings**: each has its own model, reasoning effort, and call settings. Use a fast model for translation and a stronger one for summaries if you prefer.
-- **Models come from DSH**: the list is read from DSH's linked-model catalog and grouped by provider; reasoning-effort options change to match the selected model.
-- **Inline connection test**: the **Test connection** button immediately after the model and effort selectors makes one minimal real request with that exact combination to check model access, auth, and network.
-- **No repeated generation**: successful translations and summaries live in this WebView's `localStorage`. Reopening, refreshing, or switching records reuses them; a saved summary is not invalidated by a model or effort change.
-- **More resilient to DSH updates**: `engines.dsh` is a range rather than an exact pin; if a Trajectory patch no longer matches a newer DSH, it fails safely, the settings page remains usable, and a compatibility warning is shown.
+- **一键中译思考轨迹**：点击 **译为中文**，由你选择的模型翻译已完成的思考；**原文／译文** 随时切换，主模型的思考语言和上下文不会被改写。
+- **给记录生成总结**：助手消息和工具／子工具记录都有 **总结** 标签。说明这条记录是什么、做了什么、结果怎样，适合快速扫过长轨迹。
+- **翻译和总结完全分开配置**：两组各有独立的模型、思考强度和调用设置；可以翻译用快模型、总结用更强的模型。
+- **从 DSH 已链接的模型中选择**：模型列表实时读取 DSH 模型目录，并按提供方分组；思考强度随所选模型动态变化。
+- **链接测试**：紧跟在模型与强度选项后的 **链接测试** 按钮会按当前组合发起一次最小真实请求，确认模型、鉴权或网络是否真的可用。
+- **不重复生成**：成功译文和总结保存在当前 WebView 的 `localStorage` 中。重新打开、刷新页面或切换记录会复用缓存；已保存的总结不因更换模型或强度而失效。
+- **对 DSH 更新更稳**：`engines.dsh` 使用范围而不是精确锁版本；Trajectory 补丁无法匹配新版本时会安全降级，设置页仍可使用并明确提示。
 
-## Typical use cases
+## 典型使用场景
 
-- **Read English or mixed-language traces** in Chinese, then switch back to the original to verify details.
-- **Review long agent runs**: summaries surface key reasoning, tool calls, and results so you can zoom into the relevant record.
-- **Code audits and debugging**: inspect why a tool was called, what went in and came out, and which step changed the conclusion.
-- **Compare models or reasoning efforts**: choose different models/efforts for translation and summary, verify with **Test connection**, then run the request.
-- **Cost-conscious long sessions**: successful results are cached, so the model is only called for new content or changed parameters.
+- **阅读英文／混合语言轨迹**：先看中文译文，需要核对细节时切回原文。
+- **复盘长 Agent 运行**：通过记录总结快速找到关键推理、工具调用及结果，再回到原始记录细看。
+- **代码审计与问题排查**：检查为什么某个工具被调用、输入输出是什么、哪一步改变了判断。
+- **对比模型或思考强度**：给翻译和总结选择不同的 DSH 模型／强度，用“链接测试”验证后再实际请求。
+- **成本敏感的长会话**：缓存已成功的结果，只在记录或参数变化时再调用模型。
 
-## Installation
+## 安装
 
-**From DSH (recommended)**: open **Plugins → Add plugin**, enter `dsh-trajectory-translation`, then install and enable it.
+**从 DSH 插件页（推荐）**：打开 **插件 → 添加插件**，输入 `dsh-trajectory-translation`，点击安装并启用。
 
-**From the command line**:
+**从命令行**：
 
 ```sh
 dsh plugin --profile desktop add dsh-trajectory-translation
 ```
 
-On DSH Desktop, prefer **Plugins → Add plugin** in the app (the desktop profile is managed by the app's plugin manager). For a package published less than 24 hours ago, pin the version: `dsh-trajectory-translation@0.4.1`.
+如果是桌面端，优先使用应用内的 **插件 → 添加插件**（桌面 profile 由桌面插件管理器管理）。刚发布不到 24 小时时，可在包名后写明版本：`dsh-trajectory-translation@0.4.1`。
 
-**From GitHub source**: clone [Silhouette0617/dsh-trajectory-translation](https://github.com/Silhouette0617/dsh-trajectory-translation) and choose the cloned directory in **Plugins → Add plugin**.
+**从 GitHub 源码**：克隆 [Silhouette0617/dsh-trajectory-translation](https://github.com/Silhouette0617/dsh-trajectory-translation)，然后在 **插件 → 添加插件** 中选择克隆下来的目录。
 
-## Requirements
+## 依赖与兼容性
 
-- **DSH**: `>=0.3.0-rc.4` (`engines.dsh`). Verified on DSH `0.3.0-rc.4` on Windows Desktop.
-- **Models**: translation, summary, and **Test connection** need at least one routable model in DSH's model catalog. Which providers and API keys/accounts are available is decided by DSH's own model settings; the plugin does not store provider credentials.
-- **No extra dependencies**: a plain JavaScript ESM plugin with no build step or separate Python/Node service. It uses the `@deepseek-ai/*` services and React provided by DSH. Development/tests need Node.js 20+.
-- **Network and cost**: only **Translate to Chinese**, the first summary generation, uncached translation fragments, and a manual **Test connection** send content to the selected model and can incur token charges. Saved translations/summaries are not sent again.
-- **Upgrades**: DSH upgrades are no longer refused by an exact version gate. If a newer DSH changes Trajectory's compiled structure, the text patch fails safely: settings, the model catalog, and connection tests remain available, and the settings page shows a “Trajectory enhancements are not attached” warning. Full support for a changed structure still needs a patched adapter or public upstream extension points.
+- **DSH**：`>=0.3.0-rc.4`（`engines.dsh`）；已在 DSH `0.3.0-rc.4`、Windows 桌面端验证。
+- **模型**：翻译、总结和“链接测试”都需要 DSH 模型目录中至少有一个可路由的模型。实际可用哪些模型、使用哪个 API Key 或账号，由 DSH 自己的模型配置决定；插件不会保存你的供应商凭据。
+- **无需额外安装依赖**：插件是纯 JavaScript ESM，没有构建步骤，也不依赖外部的 Python 或独立 Node 服务；运行时复用 DSH 自带的 `@deepseek-ai/*` 服务与 React。开发/测试仅需 Node.js 20+。
+- **网络与费用**：只有“译为中文”、首次生成总结、缓存未命中的翻译片段和手动“链接测试”会向所选模型发送内容；会产生所选模型的 token 费用。已保存的译文／总结不会重复调用。
+- **升级行为**：DSH 升级不会再因精确版本号被插件管理器拒绝。若新版 DSH 改变了 Trajectory 的内部编译结构，文本补丁会安全失败：设置、模型目录和链接测试仍可用，设置页会显示“Trajectory 增强入口尚未挂载”的降级提示。完整支持新结构仍需要更新补丁或 DSH 上游的公开扩展点。
 
-## Use
+## 使用
 
-1. Open **Plugins → Trajectory reasoning translation** and open its detail/configuration page. Choose a **model** and **reasoning effort** for translation, and separately for summary. The two groups are independent and persist after saving. Each group has a **Test connection** button immediately after its option boxes that makes one minimal real request with the selected model and effort.
-2. Open a Session and switch to the **Trajectory** tab.
-3. Select an assistant record with settled reasoning and expand **Thinking**.
-4. Click **Translate to Chinese**. The completed text is translated with the model selected for translation and the view switches to the translation.
-5. Use **Original** and **Translation** to switch views. Reopening the same record can reuse the browser-local translation cache without another model request.
+1. 打开 **插件 → 轨迹思维链翻译**，进入详情／配置页。分别为翻译和总结选择**模型**与**思考强度**，两组完全独立，保存后持久生效。每组选项框后面都有**链接测试**按钮，可以立即按当前模型与强度发起一次最小请求，验证连通性。
+2. 打开一个会话，切换到**轨迹**标签页。
+3. 选中一条已经结束思考的助手记录，展开**思考**。
+4. 点击**译为中文**，用你为翻译选择的模型翻译已完成的思考，并切换到译文。
+5. 用**原文**／**译文**切换。重新打开同一条记录时，可以复用浏览器本地缓存，不再次调用模型。
 
-The **Model and effort settings** link beside the Trajectory translation control opens this bundle's configuration page directly.
+Trajectory 翻译控件旁的**设置模型与思考强度**入口会直接打开本插件的配置页。
 
-Only completed assistant reasoning gets the translation control. While an answer is still running, the built-in original body is shown without the control. Final answers, tool output, system prompts, collapsed summaries and Chat's reasoning rows are not translated.
+只有已完成的助手思考才显示翻译入口。回答仍在生成时只显示内置原文，不显示翻译按钮；最终回答、工具输出、系统提示词、折叠摘要和 Chat 中的思考行都不翻译。
 
-### Summary tab
+### 总结标签页
 
-Assistant message records (including reasoning records) and tool/nested-tool records show a **Summary** tab after their existing tabs.
+助手消息记录（包括思考记录）以及工具／子工具记录会在原有标签之后显示**总结**。
 
-- The first time you select a record's **Summary** tab, the model and reasoning effort selected for summary produce a Simplified Chinese summary of what the record contains, what role it plays in the trajectory, and its outcome.
-- A running record does not call the model; generation starts automatically after it settles.
-- A successful summary is saved in this WebView's `localStorage`. Switching tabs or records, refreshing, or reopening reuses the saved summary without another model call.
-- A failed generation shows the reason and **Retry**, and no result is cached. Entering again after a failure retries.
-- Content changes or a summary-prompt version change produce a new cache entry; changing a model or reasoning effort does not invalidate a saved summary.
+- 第一次选中某条记录的**总结**标签页时，自动用你为总结选择的模型与思考强度生成简体中文总结，说明这条记录包含什么、在整段轨迹中起什么作用、结果如何。
+- 记录仍在进行时不调用模型；完成后自动生成。
+- 生成成功后会保存到当前 WebView 的 `localStorage`。切换标签、切换记录、刷新页面或重新打开后，再进入**总结**会直接复用已保存内容，不会重复调用模型。
+- 生成失败时显示原因和**重试**，不会把失败结果写入缓存；再次进入会重新尝试。
+- 重新总结的触发条件是记录内容或总结提示词版本发生变化；改变翻译／总结的模型或思考强度不会让已保存的总结失效。
 
-## Configuration
+## 配置
 
-| Field | Values | Default |
+| 用途 | 提供方／模型字段 | 思考强度字段 |
 |---|---|---|
-| Use | Provider/model fields | Reasoning-effort field |
-|---|---|---|
-| Translation | `translationProvider` + `translationModel` | `reasoningEffort` |
-| Summary | `summaryProvider` + `summaryModel` | `summaryReasoningEffort` |
+| 翻译 | `translationProvider` + `translationModel` | `reasoningEffort` |
+| 总结 | `summaryProvider` + `summaryModel` | `summaryReasoningEffort` |
 
-The model options come from DSH's live model catalog: currently linked and routable models are grouped by provider, so the same model name under different providers appears separately. Effort options come from the selected model's actual capabilities; changing the model replaces them, and if the old effort is unsupported the model's default effort is chosen. A model without reasoning metadata shows “No reasoning-effort options”.
+模型选项读取自 DSH 的模型目录，覆盖 DSH 当前已链接、可路由的模型；同一个模型名在不同提供方下会分别列出。强度选项来自所选模型的真实能力：切换模型时，选项框会换成该模型支持的强度，原强度不受支持时改用该模型的默认强度。没有强度信息的模型会显示“无思考强度选项”。
 
-When no model has been chosen, the old fallback applies: an available DeepSeek Flash is preferred, otherwise DSH's current default model or the first linked model. Both reasoning efforts default to `low`. Translation and summary models and efforts are stored separately in the plugin's own profile configuration.
+模型未明确选择时沿用旧版回退：优先使用可用的 DeepSeek Flash，否则使用 DSH 当前默认模型或首个已链接模型。两项思考强度默认都是 `low`。翻译和总结的模型、强度分别存入插件自己的 profile 配置，互不影响。
 
-**Test connection** sits immediately after that group's model and effort options. It sends one minimal real request using the selected model plus effort, reports the elapsed time on success, or a localized failure reason. The test saves no generated content and does not touch record caches. It consumes a small number of tokens and a higher reasoning effort may take longer.
+**链接测试**紧跟在每组的模型、强度选项后面。点击后会用这组“模型 + 强度”发送一条最小真实请求，成功后显示耗时，失败时显示本地化原因。测试不保存生成内容，也不会修改记录缓存。测试本身会消耗少量 token，较高思考强度可能需要等待更久。
 
-## Data and privacy
+## 数据与隐私
 
-- The transcript is read only. Translation writes neither the original thought nor translated text into the Session, system prompt, agent context, or main-model request.
-- Clicking **Translate to Chinese** sends the selected thought text to the model selected for translation; the first visit to an assistant or tool record's **Summary** tab sends that record's recorded reasoning, reply, arguments, result and tool-call names to the model selected for summary. The request goes through the corresponding configured provider in DSH.
-- Each uncached fragment, each first-time summary and a manual **Test connection** call the selected model with its configured reasoning effort and can incur token costs. Saved translations and summaries are not called again.
-- A failed request is shown inline with a Retry button. The plugin does not automatically retry or fall back to another provider.
-- Completed translations are cached in this WebView's `localStorage` keyed by Session, record, provider, model, source text and reasoning effort. Summaries are keyed by Session, record, record content and prompt version, so a model or effort change does not invalidate them. Host memory also caches translation fragments during the current app run. None of these caches is part of the Session log.
-- The translator's own reasoning is discarded. Only its text output is displayed.
+- 轨迹只读。翻译不会把原文或译文写进 Session、系统提示词、Agent 上下文或主模型请求。
+- 点击“译为中文”时，这条思考的原文会发送给翻译所选的模型；首次打开助手或工具记录的**总结**时，该记录中记录的思考、回复、参数、结果和工具调用名称也会发送给总结所选的模型。模型请求由 DSH 中对应的已配置提供方发出。
+- 每个尚未缓存的分段、首次生成的总结以及手动“链接测试”都会调用所选的模型并各自使用其配置的思考强度，可能产生 token 费用。已保存的译文和总结不会重复调用。
+- 请求失败时会在原位置显示错误与“重试”按钮；插件不会自动重试或切换到其它服务商。
+- 完成的译文缓存在当前 WebView 的 `localStorage` 中，键包含 Session、记录、提供方、模型、原文和思考强度；总结按 Session、记录、记录内容和提示词版本缓存，不把模型或思考强度作为失效条件。Host 内存也会缓存当前进程内的翻译分段。这些缓存都不属于 Session 日志。
+- 翻译模型产生的思考内容会被丢弃，只返回并显示其文本译文。
 
-Known limits:
+完整实现、兼容边界和回滚方式见 [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-- The Trajectory patch is verified against **DSH 0.3.0-rc.4** (whose Trajectory client is byte-identical to rc.3). The plugin no longer pins an exact DSH version; if a future Trajectory compiled structure changes, the patch fails safely, the settings page shows a compatibility warning, and model settings and requests remain available.
-- Very long reasoning is split at paragraph/whitespace boundaries (bounded to 4000 UTF-16 code units per request) and translations are concatenated in order. A failure part-way through a multi-fragment record fails the visible request; Host-memory fragments already completed can be reused on retry.
-- A summary sends the record's available content in one request (up to about 500,000 UTF-16 code units); it is not split into multiple summarization passes. An over-limit record shows a retryable error.
-- A single translated fragment that hits the output-token limit fails with a retryable message; the original remains visible.
-- Machine translation can alter Markdown or code formatting. The original is always one click away and is never modified.
-- The model catalog is supplied by DSH. If the selected model disappears from the catalog or the selected effort is no longer supported, the page asks you to choose again. A linked model whose endpoint cannot be reached is reported by **Test connection**.
+已知限制：
 
-## How it works
+- Trajectory 页面的补丁已针对 **DSH 0.3.0-rc.4** 验证（其 Trajectory 客户端与 rc.3 字节相同）。插件不再精确锁定 DSH 版本；如果未来的 Trajectory 编译结构发生变化，补丁会安全失败，设置页显示兼容性警告，模型配置和请求功能仍可使用。
+- 很长的思考会优先按段落／空白边界拆成每段不超过 4000 个 UTF-16 代码单元，再按顺序拼接。多段内容在中途失败时，当前可见请求整体失败；已成功写入 Host 内存的分段可在重试时复用。
+- 总结一次提交整条记录的可用内容（最多约 50 万个 UTF-16 代码单元），不会自动拆成多次总结；超长时显示可重试错误。
+- 单段译文触达输出 token 上限时，会以可重试的失败提示结束，原文仍可查看。
+- 机器翻译可能改变 Markdown 或代码格式。原文始终一键可看，并且永远不会被修改。
+- 模型目录由 DSH 提供。所选模型从目录消失或所选强度不再受支持时，页面会提示重新选择；已列出但端点无法连接的提供方，点击“链接测试”会显示连接失败原因。
 
-DSH 0.3.0-rc.4 does not expose an extension point for Trajectory's reasoning body. This bundle therefore carries a focused change to the shipped Trajectory UI:
+## 实现方式
 
-- a single slot named `conversation.trajectory.reasoning.body`, rendered only when the selected record's reasoning has settled;
-- the owner passes the original text, a stable record id, the preview flag, and a Markdown renderer that uses the built-in Trajectory typography;
-- appends a **Summary** tab for assistant messages and tool/nested-tool records, backed by the `conversation.trajectory.record.summary` slot with the record's stable id, kind, tool name, settled flag and summary material;
-- without a contributor, the slot's fallback is the original Markdown, so nothing changes when the plugin is disabled.
+DSH 0.3.0-rc.4 的 Trajectory 思考正文没有公开扩展点，因此本插件带了一份聚焦的 Trajectory UI 改动：
 
-The source-level change is in [patches/trajectory-ui-extensions.patch](patches/trajectory-ui-extensions.patch). At runtime the Host half reads the already-bundled Trajectory client from DSH's `clientModules` record, applies the deterministic textual patch in [trajectory-patch.js](trajectory-patch.js) for the reasoning slot, Summary tab and summary slot, writes a cache copy under the OS temp directory, and lets DSH's normal HMR replacement load it. On plugin disposal the original path is restored. No file inside the DSH installation is edited.
+- 新增一个 single 插槽 `conversation.trajectory.reasoning.body`，只在所选记录的思考已经结束时渲染；
+- 父组件向插槽提供原文、稳定的记录 id、预览标记，以及与 Trajectory 内置排版相同的 Markdown 渲染函数；
+- 为助手消息和工具／子工具记录追加**总结**标签页，并通过 `conversation.trajectory.record.summary` 插槽提供该记录的稳定 id、类型、工具名、是否已结束和用于总结的文本材料；
+- 没有插件贡献者时，插槽 fallback 就是原始 Markdown；所以禁用插件时界面回到原生表现。
 
-`state().compatibility.trajectory` reports the patch health (`applied`, `already-applied`, `unavailable`, `unsupported`, or `pending`). If the client record is missing, a patch anchor fails, or generation throws, the Host leaves the client path untouched, the settings page still opens, and it displays a “Trajectory enhancements are not attached” warning. Supporting a new Trajectory structure still requires updating the patch or using a public extension point from DSH.
+源码改动见 [patches/trajectory-ui-extensions.patch](patches/trajectory-ui-extensions.patch)。运行时，Host 半部分从 DSH `clientModules` 记录里读取已打包的 Trajectory 客户端，应用 [trajectory-patch.js](trajectory-patch.js) 中确定性的文本补丁（思考正文插槽、总结标签和总结插槽），把结果写到系统临时目录的缓存文件，然后交给 DSH 自带的 HMR 替换流程加载。插件卸载／停用时会恢复原来的客户端路径。**不会改动 DSH 安装目录中的任何文件。**
 
-The plugin reads DSH's linked model catalog through `modelController.catalog()` and calls DSH's own `llm` service (`prepareCall` + `stream`) for translation, summary and the connection test. Host methods are exposed through the existing Typert Remote/service mechanism; the browser half does not import Harness Client packages.
+`state().compatibility.trajectory` 会返回补丁的健康状态（`applied`、`already-applied`、`unavailable`、`unsupported` 或 `pending`）。如果客户端记录缺失、补丁锚点失配或生成异常，Host 不会替换客户端路径，插件设置页仍可打开，并显示“Trajectory 增强入口尚未挂载”的降级提示。适配新 Trajectory 结构仍需要更新补丁或使用 DSH 上游公开的扩展点。
 
-## Development
+插件通过 DSH 的 `modelController.catalog()` 读取已链接的模型目录，并调用 DSH 自己的 `llm` 服务（`prepareCall` + `stream`）发送翻译、总结和链接测试请求。Host 方法沿用现有的 Typert Remote／Service 机制；浏览器半部分没有把 Harness Client 包当作模块导入。
+
+## 开发
 
 ```powershell
 node --test tests/*.test.mjs
@@ -129,18 +129,16 @@ node --check trajectory-patch.js
 node --check text-utils.js
 ```
 
-`tests/patch.test.mjs` reads `.build/trajectory-client.original.js` when present and verifies the exact patch produces valid JavaScript. It is skipped when that development fixture is absent.
+如果存在 `.build/trajectory-client.original.js`，`tests/patch.test.mjs` 会验证精确补丁能生成合法的 JavaScript；没有该开发夹具时测试会跳过。
 
-## Compatibility and rollback
+## 兼容与回滚
 
-Tested with DSH `0.3.0-rc.4`. `engines.dsh` is the range `>=0.3.0-rc.4`, not an exact pin.
+已用 DSH `0.3.0-rc.4` 验证。`engines.dsh` 是 `>=0.3.0-rc.4` 范围，而不是精确版本。
 
-- Disable or uninstall this bundle in **Plugins**. Its Host cleanup restores the original Trajectory client path and triggers DSH's reload path; the original reasoning body then renders through the slot fallback or untouched bundled UI.
-- A DSH restart with the bundle still installed retries the same patch at startup; if it fails, the settings page shows the degraded state.
-- Upgrading DSH no longer triggers a version-gate refusal. If Trajectory's compiled structure changes, the patch still needs updating. The model-catalog requests and settings page do not depend on the Trajectory patch succeeding.
+- 在**插件**页停用或卸载本 bundle。Host 清理会恢复原来的 Trajectory 客户端路径并触发 DSH 重载；之后原始思考正文直接由 fallback 或未打补丁的内置 UI 显示。
+- DSH 重启且插件仍启用时，会在启动阶段重新尝试应用同一份补丁；失败时设置页会显示降级状态。
+- 升级 DSH 后插件不会再因版本号被硬拒；若 Trajectory 的编译结构改变，需要更新补丁。模型目录请求与设置页面不依赖 Trajectory 补丁成功。
 
-Implementation details and limits are documented in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md). Upstream attribution is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## 许可
 
-## License
-
-Plugin code is MIT licensed. Trajectory UI modifications are based on DeepSeek Harness under its MIT license; upstream attribution is retained in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+插件代码采用 MIT License。Trajectory UI 的上游修改基于 DeepSeek Harness 的 MIT 许可，版权与来源说明保留在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
