@@ -2,7 +2,6 @@
 
 English | [简体中文](README.md)
 
-[![npm](https://img.shields.io/npm/v/dsh-trajectory-translation)](https://www.npmjs.com/package/dsh-trajectory-translation)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Translate **completed** reasoning in DSH's Trajectory inspector into Simplified Chinese and read summaries of assistant/tool records. Translation and summary each choose a model and reasoning effort from the models linked in DSH; the recorded model's thinking language and the main conversation are never changed.
@@ -29,17 +28,23 @@ Translate **completed** reasoning in DSH's Trajectory inspector into Simplified 
 
 ## Installation
 
-**From DSH (recommended)**: open **Plugins → Add plugin**, enter `dsh-trajectory-translation`, then install and enable it.
+This plugin is currently distributed through GitHub.
 
-**From the command line**:
+**From the DSH Plugins page (recommended)**:
 
 ```sh
-dsh plugin --profile desktop add dsh-trajectory-translation
+git clone https://github.com/Silhouette0617/dsh-trajectory-translation.git
 ```
 
-On DSH Desktop, prefer **Plugins → Add plugin** in the app (the desktop profile is managed by the app's plugin manager). For a package published less than 24 hours ago, pin the version: `dsh-trajectory-translation@0.4.1`.
+Then choose the cloned directory in **Plugins → Add plugin** and enable it. On DSH Desktop, prefer the plugin manager in the app.
 
-**From GitHub source**: clone [Silhouette0617/dsh-trajectory-translation](https://github.com/Silhouette0617/dsh-trajectory-translation) and choose the cloned directory in **Plugins → Add plugin**.
+**From the command line, pinned to a GitHub commit**:
+
+```sh
+dsh plugin --profile desktop add git+https://github.com/Silhouette0617/dsh-trajectory-translation.git#<40-character-commit-SHA>
+```
+
+Repository: [Silhouette0617/dsh-trajectory-translation](https://github.com/Silhouette0617/dsh-trajectory-translation)
 
 ## Requirements
 

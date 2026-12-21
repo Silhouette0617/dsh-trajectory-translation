@@ -2,7 +2,6 @@
 
 [English](README.en.md) | 简体中文
 
-[![npm](https://img.shields.io/npm/v/dsh-trajectory-translation)](https://www.npmjs.com/package/dsh-trajectory-translation)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 在 DSH 的 Trajectory 检查器里，把**已完成**的思考翻译成简体中文，并查看助手／工具记录的总结。翻译和总结可分别从 DSH 当前已链接的模型中选择模型与思考强度；模型原本的思考语言和主对话不会被改变。
@@ -29,17 +28,23 @@
 
 ## 安装
 
-**从 DSH 插件页（推荐）**：打开 **插件 → 添加插件**，输入 `dsh-trajectory-translation`，点击安装并启用。
+本插件目前通过公开的 GitHub 仓库分发。
 
-**从命令行**：
+**从 DSH 插件页选择本地目录（推荐）**：
 
 ```sh
-dsh plugin --profile desktop add dsh-trajectory-translation
+git clone https://github.com/Silhouette0617/dsh-trajectory-translation.git
 ```
 
-如果是桌面端，优先使用应用内的 **插件 → 添加插件**（桌面 profile 由桌面插件管理器管理）。刚发布不到 24 小时时，可在包名后写明版本：`dsh-trajectory-translation@0.4.1`。
+然后在 **插件 → 添加插件** 中选择克隆下来的目录并启用。桌面端请优先使用应用内的插件管理器。
 
-**从 GitHub 源码**：克隆 [Silhouette0617/dsh-trajectory-translation](https://github.com/Silhouette0617/dsh-trajectory-translation)，然后在 **插件 → 添加插件** 中选择克隆下来的目录。
+**从命令行固定到 GitHub 提交**：
+
+```sh
+dsh plugin --profile desktop add git+https://github.com/Silhouette0617/dsh-trajectory-translation.git#<40位提交SHA>
+```
+
+仓库：[Silhouette0617/dsh-trajectory-translation](https://github.com/Silhouette0617/dsh-trajectory-translation)
 
 ## 依赖与兼容性
 
